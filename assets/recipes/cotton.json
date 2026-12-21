@@ -1,0 +1,15 @@
+{
+  "name": "棉花感 (零反馈)",
+  "hitStop": 0,
+  "shakeAmp": 0,
+  "shakeDecay": 0.8,
+  "hitFlash": 0,
+  "knockback": 5,
+  "particleCount": 2,
+  "particleSpeed": 4,
+  "audioEnabled": true,
+  "waveform": "sine",
+  "baseFreq": 260,
+  "noiseMix": 5,
+  "pitchVar": 0
+}
