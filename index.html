@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>打击感实验室 | Game Feel Lab</title>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 配置 Tailwind 字体与主题色 -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', '"Fira Code"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          },
+          colors: {
+            lab: {
+              bg: '#0b0d11',
+              panel: '#12151c',
+              card: '#191d26',
+              border: '#262c38',
+              cyan: '#06b6d4',
+              amber: '#f59e0b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 自定义 DAW 风格滚动条 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0d11;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2a3140;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b4559;
+    }
+
+    /* 自定义 DAW 风格滑块 (Range Input) */
+    input[type="range"].daw-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #232936;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].daw-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #06b6d4;
+      border: 2px solid #0b0d11;
+      box-shadow: 0 0 8px rgba(6, 182, 212, 0.6);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"].daw-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      background: #22d3ee;
+    }
+    input[type="range"].daw-slider.amber::-webkit-slider-thumb {
+      background: #f59e0b;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+    }
+    input[type="range"].daw-slider.amber::-webkit-slider-thumb:hover {
+      background: #fbbf24;
+    }
+
+    /* 画布容器禁止选中文本 */
+    .no-select {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* 按钮按压微动效 */
+    .btn-press:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body class="bg-lab-bg text-slate-200 font-sans antialiased h-screen flex flex-col overflow-hidden">
+
+  <!-- ==================== 顶部导航：品牌、预设与 A/B 对比栏 ==================== -->
+  <header class="bg-lab-panel border-b border-lab-border px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-10">
+    <!-- 左侧：标题与标识 -->
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-sm font-bold tracking-wide text-white leading-tight flex items-center gap-2">
+          打击感实验室
+          <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">Game Feel Lab</span>
+        </h1>
+        <p class="text-[11px] text-slate-400 leading-tight hidden sm:block">微反馈参数拆解与实时调校沙盒</p>
+      </div>
+    </div>
+
+    <!-- 中间：经典手感预设 -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <span class="text-[11px] text-slate-500 font-medium mr-1 hidden md:inline">预设配方:</span>
+      <button onclick="applyPreset('cotton')" data-preset="cotton" class="preset-btn btn-press px-2.5 py-1.5 text-xs rounded-md bg-lab-card hover:bg-slate-800 border border-lab-border text-slate-300 transition">
+        棉花感 (零反馈)
+      </button>
+      <button onclick="applyPreset('musou')" data-preset="musou" class="preset-btn btn-press px-2.5 py-1.5 text-xs rounded-md bg-lab-card hover:bg-slate-800 border border-lab-border text-slate-300 transition">
+        轻快割草
+      </button>
+      <button onclick="applyPreset('souls')" data-preset="souls" class="preset-btn btn-press px-2.5 py-1.5 text-xs rounded-md bg-lab-card hover:bg-slate-800 border border-lab-border text-slate-300 transition">
+        魂系重锤
+      </button>
+      <button onclick="applyPreset('arcade')" data-preset="arcade" class="preset-btn btn-press px-2.5 py-1.5 text-xs rounded-md bg-lab-card hover:bg-slate-800 border border-lab-border text-slate-300 transition">
+        街机连打
+      </button>
+    </div>
+
+    <!-- 右侧：A/B 实时对比槽 -->
+    <div class="flex items-center gap-2 bg-lab-bg p-1 rounded-lg border border-lab-border">
+      <div class="flex items-center gap-1">
+        <button id="btn-slot-a" onclick="switchSlot('A')" class="btn-press px-2.5 py-1 text-xs font-mono font-semibold rounded-md transition flex items-center gap-1 bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+          槽位 A <span class="text-[10px] opacity-60">[1]</span>
+        </button>
+        <button onclick="saveToSlot('A')" title="将当前参数存入槽位 A" class="btn-press px-1.5 py-1 text-[11px] rounded bg-lab-card hover:bg-slate-700 text-slate-400 hover:text-white border border-lab-border transition">
+          存入A
+        </button>
+      </div>
+      <div class="w-px h-4 bg-lab-border"></div>
+      <div class="flex items-center gap-1">
+        <button id="btn-slot-b" onclick="switchSlot('B')" class="btn-press px-2.5 py-1 text-xs font-mono font-semibold rounded-md transition flex items-center gap-1 text-slate-400 hover:text-slate-200 border border-transparent">
+          槽位 B <span class="text-[10px] opacity-60">[2]</span>
+        </button>
+        <button onclick="saveToSlot('B')" title="将当前参数存入槽位 B" class="btn-press px-1.5 py-1 text-[11px] rounded bg-lab-card hover:bg-slate-700 text-slate-400 hover:text-white border border-lab-border transition">
+          存入B
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 主体工作区：左侧画布 + 右侧调参面板 ==================== -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- 左侧/中央：极简测试场 (Canvas 舞台) -->
+    <section class="flex-1 flex flex-col relative bg-[#090b0f] min-h-[340px] lg:min-h-0">
+      <!-- 画布左上角：实时状态指示器 -->
+      <div class="absolute top-4 left-4 z-10 flex items-center gap-2.5 pointer-events-none no-select">
+        <div class="bg-lab-panel/85 backdrop-blur-md border border-lab-border rounded-lg px-3 py-1.5 flex items-center gap-3 shadow-lg">
+          <div class="flex flex-col">
+            <span class="text-[10px] text-slate-500 font-mono uppercase">Combo</span>
+            <span id="hud-combo" class="text-lg font-mono font-bold text-amber-400 leading-none">0</span>
+          </div>
+          <div class="w-px h-6 bg-lab-border"></div>
+          <div class="flex flex-col">
+            <span class="text-[10px] text-slate-500 font-mono uppercase">FPS</span>
+            <span id="hud-fps" class="text-sm font-mono font-semibold text-slate-300 leading-none">60</span>
+          </div>
+        </div>
+
+        <!-- Hit-stop 触发高亮徽章 -->
+        <div id="hud-hitstop-badge" class="opacity-0 scale-95 transition-all duration-75 bg-amber-500/20 border border-amber-400/60 text-amber-300 px-2.5 py-1 rounded-md text-xs font-mono font-bold tracking-wider shadow-[0_0_15px_rgba(245,158,11,0.4)]">
+          ⚡ HIT-STOP
+        </div>
+      </div>
+
+      <!-- 画布右上角：当前激活模式提示 -->
+      <div class="absolute top-4 right-4 z-10 pointer-events-none no-select hidden sm:flex items-center gap-2">
+        <span id="hud-active-label" class="text-xs font-mono px-2.5 py-1 rounded-md bg-lab-panel/80 border border-lab-border text-cyan-400">
+          当前: 轻快割草
+        </span>
+      </div>
+
+      <!-- Canvas 容器 -->
+      <div id="canvas-wrapper" class="flex-1 w-full h-full relative cursor-crosshair overflow-hidden">
+        <canvas id="stage-canvas" class="block w-full h-full"></canvas>
+      </div>
+
+      <!-- 画布底部：触发控制栏与快捷键提示 -->
+      <div class="bg-lab-panel/95 border-t border-lab-border px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <button onclick="triggerAttack(false)" class="btn-press px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm shadow-lg shadow-cyan-500/20 flex items-center gap-2 transition">
+            <span>⚔️ 触发普通攻击</span>
+            <kbd class="text-[10px] font-mono bg-slate-950/20 px-1.5 py-0.5 rounded">Space / J</kbd>
+          </button>
+          <button onclick="triggerAttack(true)" class="btn-press px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm shadow-lg shadow-amber-500/20 flex items-center gap-2 transition">
+            <span>💥 重击 (1.35x)</span>
+            <kbd class="text-[10px] font-mono bg-slate-950/20 px-1.5 py-0.5 rounded">K</kbd>
+          </button>
+          <button id="btn-auto-combo" onclick="toggleAutoCombo()" class="btn-press px-3.5 py-2 rounded-lg bg-lab-card hover:bg-slate-800 border border-lab-border text-slate-200 font-medium text-sm flex items-center gap-2 transition">
+            <span id="auto-combo-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+            <span id="auto-combo-text">连击测试</span>
+          </button>
+        </div>
+
+        <div class="text-xs text-slate-400 hidden xl:flex items-center gap-3 font-mono">
+          <span>点击画布任意处亦可攻击</span>
+          <span class="text-slate-600">|</span>
+          <span><kbd class="px-1.5 py-0.5 bg-lab-card border border-lab-border rounded text-slate-300">1</kbd> / <kbd class="px-1.5 py-0.5 bg-lab-card border border-lab-border rounded text-slate-300">2</kbd> 切换 A/B 槽位</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右侧：实时参数调节面板 (DAW 控制台风格) -->
+    <aside class="w-full lg:w-[370px] xl:w-[400px] bg-lab-panel border-t lg:border-t-0 lg:border-l border-lab-border flex flex-col shrink-0 max-h-[48vh] lg:max-h-full">
+      <!-- 面板滚动区 -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-5">
+
+        <!-- 模块 1：视觉与物理反馈引擎 -->
+        <div class="bg-lab-card/70 border border-lab-border rounded-xl p-3.5 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-lab-border/80 pb-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+              <span class="w-1.5 h-3.5 bg-cyan-400 rounded-sm"></span>
+              视觉与物理反馈 (Visual & Physics)
+            </h2>
+            <button onclick="resetCurrentToDefault()" class="text-[11px] text-slate-400 hover:text-cyan-400 transition">重置</button>
+          </div>
+
+          <!-- 顿帧时长 Hit-stop -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <label for="param-hitStop" class="text-slate-300">顿帧时长 <span class="text-slate-500 font-mono text-[11px]">Hit-stop</span></label>
+              <span id="val-hitStop" class="font-mono text-cyan-300 font-semibold">35 ms</span>
+            </div>
+            <input id="param-hitStop" type="range" min="0" max="200" step="1" class="daw-slider" />
+          </div>
+
+          <!-- 震屏幅度 Screen Shake -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <label for="param-shakeAmp" class="text-slate-300">震屏幅度 <span class="text-slate-500 font-mono text-[11px]">Screen Shake</span></label>
+              <span id="val-shakeAmp" class="font-mono text-cyan-300 font-semibold">8 px</span>
+            </div>
+            <input id="param-shakeAmp" type="range" min="0" max="30" step="1" class="daw-slider" />
+          </div>
+
+          <!-- 震屏衰减 Shake Decay -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <label for="param-shakeDecay" class="text-slate-300">震屏衰减 <span class="text-slate-500 font-mono text-[11px]">Shake Decay</span></label>
+              <span id="val-shakeDecay" class="font-mono text-cyan-300 font-semibold">0.84</span>
+            </div>
+            <input id="param-shakeDecay" type="range" min="0.70" max="0.96" step="0.01" class="daw-slider" />
+          </div>
+
+          <!-- 受击闪白 Hit Flash -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <label for="param-hitFlash" class="text-slate-300">受击闪白 <span class="text-slate-500 font-mono text-[11px]">Hit Flash</span></label>
+              <span id="val-hitFlash" class="font-mono text-cyan-300 font-semibold">45 ms</span>
+            </div>
+            <input id="param-hitFlash" type="range" min="0" max="120" step="5" class="daw-slider" />
+          </div>
+
+          <!-- 击退与形变 Knockback & Squash -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <label for="param-knockback" class="text-slate-300">击退与形变 <span class="text-slate-500 font-mono text-[11px]">Squash</span></label>
+              <span id="val-knockback" class="font-mono text-cyan-300 font-semibold">45 %</span>
+            </div>
+            <input id="param-knockback" type="range" min="0" max="100" step="1" class="daw-slider" />
+          </div>
+
+          <!-- 粒子数量 & 初速度（双列紧凑排列） -->
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <label for="param-particleCount" class="text-slate-300">粒子数量</label>
+                <span id="val-particleCount" class="font-mono text-cyan-300 font-semibold">24</span>
+              </div>
+              <input id="param-particleCount" type="range" min="0" max="60" step="1" class="daw-slider" />
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <label for="param-particleSpeed" class="text-slate-300">粒子初速度</label>
+                <span id="val-particleSpeed" class="font-mono text-cyan-300 font-semibold">12</span>
+              </div>
+              <input id="param-particleSpeed" type="range" min="2" max="20" step="1" class="daw-slider" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 模块 2：程序化打击音效 (Web Audio API) -->
+        <div class="bg-lab-card/70 border border-lab-border rounded-xl p-3.5 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-lab-border/80 pb-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+              <span class="w-1.5 h-3.5 bg-amber-400 rounded-sm"></span>
+              程序化音效合成 (Web Audio)
+            </h2>
+            <!-- 音效开关 -->
+            <label class="inline-flex items-center cursor-pointer gap-1.5">
+              <span class="text-[11px] text-slate-400">启用</span>
+              <input id="param-audioEnabled" type="checkbox" checked class="sr-only peer" />
+              <div class="w-8 h-4 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all relative peer-checked:bg-amber-500"></div>
+            </label>
+          </div>
+
+          <!-- 基础波形选择 -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-300">基础波形 <span class="text-slate-500 font-mono text-[11px]">Oscillator</span></span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5" id="waveform-group">
+              <button type="button" data-wave="sine" onclick="setWaveform('sine')" class="wave-btn py-1.5 text-[11px] font-mono rounded-md border border-lab-border bg-lab-bg text-slate-400 hover:text-white transition">sine</button>
+              <button type="button" data-wave="triangle" onclick="setWaveform('triangle')" class="wave-btn py-1.5 text-[11px] font-mono rounded-md border border-lab-border bg-lab-bg text-slate-400 hover:text-white transition">triangle</button>
+              <button type="button" data-wave="sawtooth" onclick="setWaveform('sawtooth')" class="wave-btn py-1.5 text-[11px] font-mono rounded-md border border-lab-border bg-lab-bg text-slate-400 hover:text-white transition">sawtooth</button>
+              <button type="button" data-wave="square" onclick="setWaveform('square')" class="wave-btn py-1.5 text-[11px] font-mono rounded-md border border-lab-border bg-lab-bg text-slate-400 hover:text-white transition">square</button>
+            </div>
+          </div>
+
+          <!-- 低频下潜频率 -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <label for="param-baseFreq" class="text-slate-300">低频下潜起点 <span class="text-slate-500 font-mono text-[11px]">Base Freq</span></label>
+              <span id="val-baseFreq" class="font-mono text-amber-300 font-semibold">180 Hz</span>
+            </div>
+            <input id="param-baseFreq" type="range" min="40" max="300" step="5" class="daw-slider amber" />
+          </div>
+
+          <!-- 噪声质感占比 -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <label for="param-noiseMix" class="text-slate-300">瞬态噪声质感 <span class="text-slate-500 font-mono text-[11px]">Noise Mix</span></label>
+              <span id="val-noiseMix" class="font-mono text-amber-300 font-semibold">55 %</span>
+            </div>
+            <input id="param-noiseMix" type="range" min="0" max="100" step="1" class="daw-slider amber" />
+          </div>
+
+          <!-- 随机音高偏移 Pitch Variance -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <label for="param-pitchVar" class="text-slate-300">随机音高偏移 <span class="text-slate-500 font-mono text-[11px]">Pitch Var</span></label>
+              <span id="val-pitchVar" class="font-mono text-amber-300 font-semibold">15 %</span>
+            </div>
+            <input id="param-pitchVar" type="range" min="0" max="30" step="1" class="daw-slider amber" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 面板底部：JSON 配方流转区 -->
+      <div class="p-3.5 border-t border-lab-border bg-lab-panel flex items-center gap-2 shrink-0">
+        <button onclick="copyRecipeJSON()" class="btn-press flex-1 py-2 px-3 rounded-lg bg-lab-card hover:bg-slate-800 border border-lab-border text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          复制 JSON 配方
+        </button>
+        <button onclick="openJsonModal()" class="btn-press flex-1 py-2 px-3 rounded-lg bg-lab-card hover:bg-slate-800 border border-lab-border text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+          </svg>
+          查看 / 导入 JSON
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ==================== JSON 查看与导入弹窗 ==================== -->
+  <div id="json-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-lab-panel border border-lab-border rounded-xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-4 py-3 border-b border-lab-border flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+          打击感配方 JSON 数据
+        </h3>
+        <button onclick="closeJsonModal()" class="text-slate-400 hover:text-white p-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-4 space-y-2">
+        <p class="text-xs text-slate-400">可直接修改下方 JSON 或粘贴他人分享的配方，点击“应用配方”即可实时生效。</p>
+        <textarea id="json-textarea" rows="11" class="w-full bg-lab-bg border border-lab-border rounded-lg p-3 font-mono text-xs text-cyan-300 focus:outline-none focus:border-cyan-500 resize-none"></textarea>
+        <p id="json-error" class="text-xs text-rose-400 hidden"></p>
+      </div>
+      <div class="px-4 py-3 border-t border-lab-border bg-lab-card/50 flex justify-end gap-2">
+        <button onclick="closeJsonModal()" class="btn-press px-3.5 py-1.5 rounded-lg text-xs text-slate-300 hover:bg-slate-800 border border-lab-border transition">取消</button>
+        <button onclick="importRecipeJSON()" class="btn-press px-4 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">应用配方</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 轻量级 Toast 提示 ==================== -->
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- ==================== 核心脚本：引擎、音效、交互 ==================== -->
+  <script>
+    /**
+     * 1. 内置预设配方库 (Presets)
+     * 涵盖从零反馈到强打击感的 4 种典型游戏手感
+     */
+    const PRESETS = {
+      cotton: {
+        name: '棉花感 (零反馈)',
+        hitStop: 0,
+        shakeAmp: 0,
+        shakeDecay: 0.80,
+        hitFlash: 0,
+        knockback: 5,
+        particleCount: 2,
+        particleSpeed: 4,
+        audioEnabled: true,
+        waveform: 'sine',
+        baseFreq: 260,
+        noiseMix: 5,
+        pitchVar: 0
+      },
+      musou: {
+        name: '轻快割草',
+        hitStop: 35,
+        shakeAmp: 7,
+        shakeDecay: 0.82,
+        hitFlash: 45,
+        knockback: 42,
+        particleCount: 26,
+        particleSpeed: 15,
+        audioEnabled: true,
+        waveform: 'triangle',
+        baseFreq: 190,
+        noiseMix: 65,
+        pitchVar: 18
+      },
+      souls: {
+        name: '魂系重锤',
+        hitStop: 115,
+        shakeAmp: 22,
+        shakeDecay: 0.90,
+        hitFlash: 85,
+        knockback: 90,
+        particleCount: 40,
+        particleSpeed: 11,
+        audioEnabled: true,
+        waveform: 'sine',
+        baseFreq: 85,
+        noiseMix: 75,
+        pitchVar: 8
+      },
+      arcade: {
+        name: '街机连打',
+        hitStop: 65,
+        shakeAmp: 12,
+        shakeDecay: 0.78,
+        hitFlash: 65,
+        knockback: 58,
+        particleCount: 32,
+        particleSpeed: 17,
+        audioEnabled: true,
+        waveform: 'square',
+        baseFreq: 150,
+        noiseMix: 50,
+        pitchVar: 14
+      }
+    };
+
+    // 当前生效的参数状态（默认加载“轻快割草”）
+    let params = { ...PRESETS.musou };
+    let currentPresetKey = 'musou';
+
+    // A/B 对比槽位数据（默认 A 为轻快割草，B 为魂系重锤，开箱即可体验对比）
+    const slots = {
+      A: { ...PRESETS.musou },
+      B: { ...PRESETS.souls }
+    };
+    let activeSlot = 'A';
+
+    /**
+     * 2. 纯 Web Audio API 程序化打击音效引擎
+     * 双层合成：低频冲击本体 (Oscillator Pitch Drop) + 高频瞬态噪声 (Filtered White Noise)
+     */
+    let audioCtx = null;
+    let noiseBuffer = null;
+
+    function initAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+        // 预先生成 0.5 秒白噪声缓冲，避免每次打击重复分配内存
+        const sampleRate = audioCtx.sampleRate;
+        const length = Math.floor(sampleRate * 0.5);
+        noiseBuffer = audioCtx.createBuffer(1, length, sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < length; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playImpactSound(isHeavy = false) {
+      if (!params.audioEnabled) return;
+      try {
+        initAudioContext();
+        const now = audioCtx.currentTime;
+
+        // 计算随机音高偏移，避免连击听起来像机械机关枪
+        const variance = (params.pitchVar / 100);
+        const pitchFactor = 1 + (Math.random() * 2 - 1) * variance;
+        const heavyFactor = isHeavy ? 0.82 : 1.0; // 重击音高更低沉
+
+        // --- 第一层：低频冲击本体 ---
+        const osc = audioCtx.createOscillator();
+        const oscGain = audioCtx.createGain();
+        osc.type = params.waveform;
+
+        const startFreq = Math.max(30, params.baseFreq * pitchFactor * heavyFactor);
+        const endFreq = Math.max(20, startFreq * 0.22);
+        const bodyDuration = isHeavy ? 0.19 : 0.13;
+
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + bodyDuration);
+
+        const bodyVolume = (params.hitStop === 0 && params.shakeAmp === 0) ? 0.12 : (isHeavy ? 0.55 : 0.42);
+        oscGain.gain.setValueAtTime(bodyVolume, now);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + bodyDuration);
+
+        osc.connect(oscGain);
+        oscGain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + bodyDuration + 0.02);
+
+        // --- 第二层：高频瞬态噪声（模拟肉感/金属脆响） ---
+        if (params.noiseMix > 0) {
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuffer;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(isHeavy ? 950 * pitchFactor : 1600 * pitchFactor, now);
+          filter.Q.setValueAtTime(0.9, now);
+
+          const noiseGain = audioCtx.createGain();
+          const noiseVol = (params.noiseMix / 100) * (isHeavy ? 0.65 : 0.45);
+          const noiseDuration = isHeavy ? 0.14 : 0.085;
+
+          noiseGain.gain.setValueAtTime(noiseVol, now);
+          noiseGain.gain.exponentialRampToValueAtTime(0.001, now + noiseDuration);
+
+          noise.connect(filter);
+          filter.connect(noiseGain);
+          noiseGain.connect(audioCtx.destination);
+          noise.start(now);
+          noise.stop(now + noiseDuration + 0.02);
+        }
+      } catch (err) {
+        console.warn('Web Audio 播放异常:', err);
+      }
+    }
+
+    /**
+     * 3. Canvas 舞台与物理反馈引擎
+     */
+    const canvas = document.getElementById('stage-canvas');
+    const ctx = canvas.getContext('2d');
+    const wrapper = document.getElementById('canvas-wrapper');
+
+    let canvasW = 800;
+    let canvasH = 500;
+
+    // 响应容器尺寸变化，支持高分屏 (DPR)
+    function resizeCanvas() {
+      const rect = wrapper.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasW = rect.width;
+      canvasH = rect.height;
+      canvas.width = Math.floor(canvasW * dpr);
+      canvas.height = Math.floor(canvasH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // 核心动态状态
+    const state = {
+      hitStopTimer: 0,      // 剩余顿帧时间 (ms)
+      shakeAmp: 0,          // 当前震屏幅度 (px)
+      shakeX: 0,
+      shakeY: 0,
+      combo: 0,
+      comboResetTimer: 0,
+
+      // 攻击者状态
+      attacker: {
+        dashOffset: 0,      // 冲刺位移
+        dashVel: 0,
+        slashTimer: 0,      // 挥砍弧光剩余时间
+        slashDuration: 150,
+        isHeavy: false,
+        angle: 0
+      },
+
+      // 受击木桩状态（弹簧物理系统）
+      dummy: {
+        offsetX: 0,
+        velX: 0,
+        scaleX: 1,
+        scaleY: 1,
+        flashTimer: 0,      // 受击闪白剩余时间 (ms)
+        jitterX: 0,         // 顿帧期间的高频微震
+        jitterY: 0
+      },
+
+      particles: [],        // 爆发粒子数组
+      shockwaves: [],       // 受击冲击波圆环
+      floatingTexts: []     // 飘起的伤害/连击数字
+    };
+
+    // 触发一次攻击
+    function triggerAttack(isHeavy = false) {
+      const mult = isHeavy ? 1.35 : 1.0;
+
+      // 1. 播放程序化音效
+      playImpactSound(isHeavy);
+
+      // 2. 连击计数
+      state.combo += 1;
+      state.comboResetTimer = 2400; // 2.4 秒无操作重置连击
+      document.getElementById('hud-combo').textContent = state.combo;
+
+      // 3. 攻击者冲刺与挥砍残影
+      state.attacker.dashOffset = isHeavy ? 52 : 36;
+      state.attacker.slashTimer = isHeavy ? 190 : 140;
+      state.attacker.slashDuration = state.attacker.slashTimer;
+      state.attacker.isHeavy = isHeavy;
+
+      // 4. 顿帧 (Hit-stop)
+      state.hitStopTimer = params.hitStop * mult;
+
+      // 5. 震屏 (Screen Shake)
+      state.shakeAmp = Math.max(state.shakeAmp, params.shakeAmp * mult);
+
+      // 6. 受击木桩：闪白、击退速度、挤压拉伸形变 (Squash & Stretch)
+      state.dummy.flashTimer = params.hitFlash * mult;
+      const kbRatio = (params.knockback / 100) * mult;
+      state.dummy.velX = 14 * kbRatio;
+      state.dummy.scaleX = Math.max(0.45, 1 - 0.42 * kbRatio);
+      state.dummy.scaleY = Math.min(1.65, 1 + 0.45 * kbRatio);
+
+      // 计算碰撞中心点（木桩左侧受击面）
+      const groundY = canvasH * 0.68;
+      const dummyBaseX = canvasW * 0.62;
+      const hitX = dummyBaseX + state.dummy.offsetX - 28;
+      const hitY = groundY - 46;
+
+      // 7. 生成受击冲击波圆环
+      if (params.shakeAmp > 0 || params.hitStop > 0 || params.knockback > 15) {
+        state.shockwaves.push({
+          x: hitX,
+          y: hitY,
+          radius: 8,
+          maxRadius: (isHeavy ? 95 : 65) * (0.6 + kbRatio * 0.6),
+          alpha: 0.9,
+          color: isHeavy ? '#f59e0b' : '#22d3ee',
+          lineWidth: isHeavy ? 4.5 : 2.5
+        });
+      }
+
+      // 8. 生成爆发粒子
+      const count = Math.round(params.particleCount * (isHeavy ? 1.3 : 1));
+      const baseSpeed = params.particleSpeed * (isHeavy ? 1.2 : 1);
+      for (let i = 0; i < count; i++) {
+        // 粒子主要向右侧扇形飞溅
+        const angle = (Math.random() - 0.5) * Math.PI * 1.15;
+        const speed = baseSpeed * (0.4 + Math.random() * 0.9);
+        state.particles.push({
+          x: hitX,
+          y: hitY + (Math.random() - 0.5) * 36,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - Math.random() * 3,
+          size: isHeavy ? (3 + Math.random() * 4.5) : (2 + Math.random() * 3.5),
+          life: 1.0,
+          decay: 0.025 + Math.random() * 0.03,
+          color: isHeavy
+            ? (Math.random() > 0.35 ? '#f59e0b' : '#fef08a')
+            : (Math.random() > 0.35 ? '#06b6d4' : '#e0f2fe')
+        });
+      }
+
+      // 9. 生成飘起的伤害数字
+      const baseDmg = isHeavy ? 280 : 120;
+      const dmg = Math.round(baseDmg + (Math.random() * 30 - 15) + state.combo * 4);
+      state.floatingTexts.push({
+        x: dummyBaseX + state.dummy.offsetX + (Math.random() - 0.5) * 26,
+        y: groundY - 105,
+        vy: isHeavy ? -3.2 : -2.2,
+        text: isHeavy ? `${dmg}!` : `${dmg}`,
+        isHeavy: isHeavy,
+        life: 1.0
+      });
+    }
+
+    // 物理与动画更新循环
+    function updateSimulation(dtMs) {
+      const dt = Math.min(dtMs, 34) / 16.67; // 归一化到 60fps 步长
+
+      // 更新连击倒计时
+      if (state.combo > 0) {
+        state.comboResetTimer -= dtMs;
+        if (state.comboResetTimer <= 0) {
+          state.combo = 0;
+          document.getElementById('hud-combo').textContent = '0';
+        }
+      }
+
+      // 处理顿帧 (Hit-stop)
+      const hitStopBadge = document.getElementById('hud-hitstop-badge');
+      if (state.hitStopTimer > 0) {
+        state.hitStopTimer -= dtMs;
+        hitStopBadge.classList.remove('opacity-0', 'scale-95');
+        hitStopBadge.classList.add('opacity-100', 'scale-100');
+
+        // 顿帧期间：画面物理暂停，但受击木桩产生微幅高频抖动，强化僵直与力量积蓄感
+        const jitterAmt = 3.5;
+        state.dummy.jitterX = (Math.random() - 0.5) * jitterAmt * 2;
+        state.dummy.jitterY = (Math.random() - 0.5) * jitterAmt * 2;
+        return; // 暂停其余物理更新
+      } else {
+        hitStopBadge.classList.add('opacity-0', 'scale-95');
+        hitStopBadge.classList.remove('opacity-100', 'scale-100');
+        state.dummy.jitterX = 0;
+        state.dummy.jitterY = 0;
+      }
+
+      // 1. 震屏衰减
+      if (state.shakeAmp > 0.2) {
+        const angle = Math.random() * Math.PI * 2;
+        state.shakeX = Math.cos(angle) * state.shakeAmp;
+        state.shakeY = Math.sin(angle) * state.shakeAmp;
+        state.shakeAmp *= Math.pow(params.shakeDecay, dt);
+      } else {
+        state.shakeAmp = 0;
+        state.shakeX = 0;
+        state.shakeY = 0;
+      }
+
+      // 2. 攻击者回位与挥砍残影衰减
+      state.attacker.dashOffset *= Math.pow(0.80, dt);
+      if (state.attacker.slashTimer > 0) {
+        state.attacker.slashTimer = Math.max(0, state.attacker.slashTimer - dtMs);
+      }
+
+      // 3. 受击木桩弹簧回弹 (Hooke's Law)
+      const springK = 0.16;
+      const damping = 0.74;
+      const force = -springK * state.dummy.offsetX;
+      state.dummy.velX = (state.dummy.velX + force * dt) * Math.pow(damping, dt);
+      state.dummy.offsetX += state.dummy.velX * dt;
+
+      // 形变弹性恢复
+      state.dummy.scaleX += (1 - state.dummy.scaleX) * 0.22 * dt;
+      state.dummy.scaleY += (1 - state.dummy.scaleY) * 0.22 * dt;
+
+      // 闪白倒计时
+      if (state.dummy.flashTimer > 0) {
+        state.dummy.flashTimer = Math.max(0, state.dummy.flashTimer - dtMs);
+      }
+
+      // 4. 更新粒子
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 0.45 * dt; // 轻微重力
+        p.vx *= Math.pow(0.95, dt); // 空气阻力
+        p.life -= p.decay * dt;
+        if (p.life <= 0) state.particles.splice(i, 1);
+      }
+
+      // 5. 更新冲击波圆环
+      for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+        const sw = state.shockwaves[i];
+        sw.radius += (sw.maxRadius - sw.radius) * 0.24 * dt;
+        sw.alpha -= 0.06 * dt;
+        if (sw.alpha <= 0.02) state.shockwaves.splice(i, 1);
+      }
+
+      // 6. 更新飘字
+      for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.y += ft.vy * dt;
+        ft.vy *= Math.pow(0.92, dt);
+        ft.life -= 0.022 * dt;
+        if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+      }
+    }
+
+    // 渲染画布
+    function renderStage() {
+      ctx.clearRect(0, 0, canvasW, canvasH);
+
+      ctx.save();
+      // 应用震屏偏移
+      ctx.translate(state.shakeX, state.shakeY);
+
+      const groundY = canvasH * 0.68;
+      const attackerX = canvasW * 0.36;
+      const dummyX = canvasW * 0.62;
+
+      // --- 绘制实验室背景网格 ---
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+      ctx.lineWidth = 1;
+      const gridSize = 40;
+      for (let x = 0; x < canvasW; x += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvasH);
+        ctx.stroke();
+      }
+      for (let y = 0; y < canvasH; y += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvasW, y);
+        ctx.stroke();
+      }
+
+      // --- 绘制地面基准线 ---
+      const groundGrad = ctx.createLinearGradient(0, groundY, canvasW, groundY);
+      groundGrad.addColorStop(0, 'rgba(6, 182, 212, 0.02)');
+      groundGrad.addColorStop(0.5, 'rgba(6, 182, 212, 0.35)');
+      groundGrad.addColorStop(1, 'rgba(6, 182, 212, 0.02)');
+      ctx.strokeStyle = groundGrad;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(canvasW, groundY);
+      ctx.stroke();
+
+      // --- 绘制受击木桩底座与弹簧 ---
+      const dX = dummyX + state.dummy.offsetX + state.dummy.jitterX;
+      const dY = groundY + state.dummy.jitterY;
+
+      // 底座阴影
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(dummyX, groundY + 4, 34, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 弹簧连接线（从地面固定点连到木桩底部中心）
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(dummyX, groundY);
+      ctx.lineTo(dX, groundY - 12);
+      ctx.stroke();
+
+      // 固定底座
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(dummyX - 24, groundY - 5, 48, 6);
+
+      // --- 绘制受击木桩主体 (支持 Squash & Stretch 与受击闪白) ---
+      ctx.save();
+      ctx.translate(dX, dY - 10); // 以底部中心为形变锚点
+      ctx.scale(state.dummy.scaleX, state.dummy.scaleY);
+
+      const isFlashing = state.dummy.flashTimer > 0;
+      const dummyW = 54;
+      const dummyH = 82;
+
+      // 主体方块
+      ctx.fillStyle = isFlashing ? '#ffffff' : '#1e293b';
+      ctx.strokeStyle = isFlashing ? '#ffffff' : '#64748b';
+      ctx.lineWidth = 2.5;
+      roundRect(ctx, -dummyW / 2, -dummyH, dummyW, dummyH, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // 木桩靶心纹理（闪白时隐藏）
+      if (!isFlashing) {
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, -dummyH * 0.55, 13, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(0, -dummyH * 0.55, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // --- 绘制攻击者（几何极简角色） ---
+      const aX = attackerX + state.attacker.dashOffset;
+      const aY = groundY;
+
+      // 攻击者地面阴影
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+      ctx.beginPath();
+      ctx.ellipse(aX, groundY + 4, 24, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 攻击者主体
+      ctx.save();
+      ctx.translate(aX, aY - 30);
+      // 冲刺时微微前倾
+      const tilt = (state.attacker.dashOffset / 52) * 0.25;
+      ctx.rotate(tilt);
+
+      ctx.fillStyle = '#06b6d4';
+      ctx.shadowColor = 'rgba(6, 182, 212, 0.45)';
+      ctx.shadowBlur = 14;
+      roundRect(ctx, -22, -26, 44, 52, 9);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // 攻击者护目镜/面罩（指示朝向右侧）
+      ctx.fillStyle = '#0b0d11';
+      roundRect(ctx, 4, -14, 15, 10, 3);
+      ctx.fill();
+      ctx.restore();
+
+      // --- 绘制挥砍弧光残影 ---
+      if (state.attacker.slashTimer > 0) {
+        const progress = state.attacker.slashTimer / state.attacker.slashDuration;
+        ctx.save();
+        ctx.translate(aX + 26, groundY - 42);
+        ctx.strokeStyle = state.attacker.isHeavy
+          ? `rgba(245, 158, 11, ${progress * 0.95})`
+          : `rgba(34, 211, 238, ${progress * 0.9})`;
+        ctx.lineWidth = (state.attacker.isHeavy ? 14 : 8) * progress;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, 0, state.attacker.isHeavy ? 62 : 48, -Math.PI * 0.42, Math.PI * 0.38);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // --- 绘制受击冲击波圆环 ---
+      for (const sw of state.shockwaves) {
+        ctx.save();
+        ctx.strokeStyle = sw.color;
+        ctx.globalAlpha = Math.max(0, sw.alpha);
+        ctx.lineWidth = sw.lineWidth;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // --- 绘制爆发粒子 ---
+      for (const p of state.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.translate(p.x, p.y);
+        // 根据速度方向拉伸粒子，增加速度感
+        const angle = Math.atan2(p.vy, p.vx);
+        ctx.rotate(angle);
+        ctx.fillRect(-p.size, -p.size * 0.45, p.size * 2.2, p.size * 0.9);
+        ctx.restore();
+      }
+
+      // --- 绘制飘起的伤害数字 ---
+      for (const ft of state.floatingTexts) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.font = ft.isHeavy ? '900 24px "JetBrains Mono", monospace' : '700 17px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = ft.isHeavy ? '#fbbf24' : '#e2e8f0';
+        ctx.shadowColor = 'rgba(0,0,0,0.8)';
+        ctx.shadowBlur = 4;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    // 辅助函数：绘制圆角矩形
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    // 主循环与 FPS 统计
+    let lastTime = 0;
+    let fpsFrames = 0;
+    let fpsLastUpdate = 0;
+
+    function mainLoop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dtMs = timestamp - lastTime;
+      lastTime = timestamp;
+
+      // 统计 FPS
+      fpsFrames++;
+      if (timestamp - fpsLastUpdate >= 500) {
+        const fps = Math.round((fpsFrames * 1000) / (timestamp - fpsLastUpdate));
+        document.getElementById('hud-fps').textContent = fps;
+        fpsFrames = 0;
+        fpsLastUpdate = timestamp;
+      }
+
+      updateSimulation(dtMs);
+      renderStage();
+      requestAnimationFrame(mainLoop);
+    }
+
+    /**
+     * 4. UI 绑定与交互控制
+     */
+    const sliderConfig = [
+      { id: 'hitStop', unit: ' ms' },
+      { id: 'shakeAmp', unit: ' px' },
+      { id: 'shakeDecay', unit: '' },
+      { id: 'hitFlash', unit: ' ms' },
+      { id: 'knockback', unit: ' %' },
+      { id: 'particleCount', unit: '' },
+      { id: 'particleSpeed', unit: '' },
+      { id: 'baseFreq', unit: ' Hz' },
+      { id: 'noiseMix', unit: ' %' },
+      { id: 'pitchVar', unit: ' %' }
+    ];
+
+    // 将当前 params 同步到所有 UI 控件
+    function syncUIFromParams() {
+      sliderConfig.forEach(({ id, unit }) => {
+        const el = document.getElementById(`param-${id}`);
+        const valEl = document.getElementById(`val-${id}`);
+        if (el && valEl) {
+          el.value = params[id];
+          valEl.textContent = `${params[id]}${unit}`;
+        }
+      });
+
+      document.getElementById('param-audioEnabled').checked = params.audioEnabled;
+      updateWaveformButtons();
+      updatePresetHighlight();
+      document.getElementById('hud-active-label').textContent = `当前: ${params.name || '自定义配方'}`;
+    }
+
+    // 绑定滑块事件
+    sliderConfig.forEach(({ id, unit }) => {
+      const el = document.getElementById(`param-${id}`);
+      el.addEventListener('input', (e) => {
+        const val = id === 'shakeDecay' ? parseFloat(e.target.value) : parseInt(e.target.value, 10);
+        params[id] = val;
+        params.name = '自定义配方';
+        currentPresetKey = null;
+        document.getElementById(`val-${id}`).textContent = `${val}${unit}`;
+        document.getElementById('hud-active-label').textContent = `当前: 自定义配方`;
+        updatePresetHighlight();
+      });
+    });
+
+    // 音效开关
+    document.getElementById('param-audioEnabled').addEventListener('change', (e) => {
+      params.audioEnabled = e.target.checked;
+    });
+
+    // 波形选择
+    function setWaveform(wave) {
+      params.waveform = wave;
+      params.name = '自定义配方';
+      currentPresetKey = null;
+      updateWaveformButtons();
+      updatePresetHighlight();
+      triggerAttack(false); // 切换波形时顺便试听一次
+    }
+
+    function updateWaveformButtons() {
+      document.querySelectorAll('.wave-btn').forEach(btn => {
+        const isActive = btn.dataset.wave === params.waveform;
+        btn.className = isActive
+          ? 'wave-btn py-1.5 text-[11px] font-mono rounded-md border border-amber-500/60 bg-amber-500/20 text-amber-300 font-semibold transition'
+          : 'wave-btn py-1.5 text-[11px] font-mono rounded-md border border-lab-border bg-lab-bg text-slate-400 hover:text-white transition';
+      });
+    }
+
+    // 应用预设
+    function applyPreset(key) {
+      if (!PRESETS[key]) return;
+      params = { ...PRESETS[key] };
+      currentPresetKey = key;
+      syncUIFromParams();
+      showToast(`已加载预设：${params.name}`);
+      triggerAttack(false);
+    }
+
+    function updatePresetHighlight() {
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        const isActive = btn.dataset.preset === currentPresetKey;
+        btn.className = isActive
+          ? 'preset-btn btn-press px-2.5 py-1.5 text-xs rounded-md bg-cyan-500/20 border border-cyan-500/50 text-cyan-300 font-semibold transition'
+          : 'preset-btn btn-press px-2.5 py-1.5 text-xs rounded-md bg-lab-card hover:bg-slate-800 border border-lab-border text-slate-300 transition';
+      });
+    }
+
+    function resetCurrentToDefault() {
+      applyPreset('musou');
+    }
+
+    /**
+     * 5. A/B 实时对比槽逻辑
+     */
+    function saveToSlot(slotName) {
+      slots[slotName] = { ...params };
+      showToast(`当前参数已存入 槽位 ${slotName}`);
+    }
+
+    function switchSlot(slotName) {
+      activeSlot = slotName;
+      params = { ...slots[slotName] };
+      currentPresetKey = null;
+      syncUIFromParams();
+
+      const btnA = document.getElementById('btn-slot-a');
+      const btnB = document.getElementById('btn-slot-b');
+
+      if (slotName === 'A') {
+        btnA.className = 'btn-press px-2.5 py-1 text-xs font-mono font-semibold rounded-md transition flex items-center gap-1 bg-cyan-500/20 text-cyan-300 border border-cyan-500/40';
+        btnB.className = 'btn-press px-2.5 py-1 text-xs font-mono font-semibold rounded-md transition flex items-center gap-1 text-slate-400 hover:text-slate-200 border border-transparent';
+      } else {
+        btnB.className = 'btn-press px-2.5 py-1 text-xs font-mono font-semibold rounded-md transition flex items-center gap-1 bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        btnA.className = 'btn-press px-2.5 py-1 text-xs font-mono font-semibold rounded-md transition flex items-center gap-1 text-slate-400 hover:text-slate-200 border border-transparent';
+      }
+
+      document.getElementById('hud-active-label').textContent = `槽位 ${slotName}: ${params.name || '自定义'}`;
+      showToast(`已切换至 槽位 ${slotName} (${params.name || '自定义'})`);
+    }
+
+    /**
+     * 6. 自动连击测试模式
+     */
+    let autoComboInterval = null;
+    let autoComboStep = 0;
+
+    function toggleAutoCombo() {
+      const dot = document.getElementById('auto-combo-dot');
+      const text = document.getElementById('auto-combo-text');
+      const btn = document.getElementById('btn-auto-combo');
+
+      if (autoComboInterval) {
+        clearInterval(autoComboInterval);
+        autoComboInterval = null;
+        dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        text.textContent = '连击测试';
+        btn.classList.remove('border-cyan-500/60', 'bg-cyan-500/10');
+      } else {
+        autoComboStep = 0;
+        dot.className = 'w-2 h-2 rounded-full bg-cyan-400 animate-ping';
+        text.textContent = '停止连击';
+        btn.classList.add('border-cyan-500/60', 'bg-cyan-500/10');
+        // 3 轻击 + 1 重击的节奏循环
+        const runStep = () => {
+          autoComboStep = (autoComboStep + 1) % 4;
+          triggerAttack(autoComboStep === 0);
+        };
+        runStep();
+        autoComboInterval = setInterval(runStep, 420);
+      }
+    }
+
+    /**
+     * 7. JSON 配方导出与导入
+     */
+    function copyRecipeJSON() {
+      const jsonStr = JSON.stringify(params, null, 2);
+      const tempInput = document.createElement('textarea');
+      tempInput.value = jsonStr;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast('JSON 配方已复制到剪贴板');
+      } catch (err) {
+        showToast('复制失败，请点击“查看 / 导入 JSON”手动复制');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    function openJsonModal() {
+      const modal = document.getElementById('json-modal');
+      const textarea = document.getElementById('json-textarea');
+      const errEl = document.getElementById('json-error');
+      textarea.value = JSON.stringify(params, null, 2);
+      errEl.classList.add('hidden');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeJsonModal() {
+      const modal = document.getElementById('json-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function importRecipeJSON() {
+      const textarea = document.getElementById('json-textarea');
+      const errEl = document.getElementById('json-error');
+      try {
+        const parsed = JSON.parse(textarea.value);
+        // 合并并做基础数值边界校验
+        params = {
+          ...params,
+          ...parsed,
+          hitStop: clamp(Number(parsed.hitStop ?? params.hitStop), 0, 200),
+          shakeAmp: clamp(Number(parsed.shakeAmp ?? params.shakeAmp), 0, 30),
+          shakeDecay: clamp(Number(parsed.shakeDecay ?? params.shakeDecay), 0.70, 0.96),
+          hitFlash: clamp(Number(parsed.hitFlash ?? params.hitFlash), 0, 120),
+          knockback: clamp(Number(parsed.knockback ?? params.knockback), 0, 100),
+          particleCount: clamp(Number(parsed.particleCount ?? params.particleCount), 0, 60),
+          particleSpeed: clamp(Number(parsed.particleSpeed ?? params.particleSpeed), 2, 20),
+          baseFreq: clamp(Number(parsed.baseFreq ?? params.baseFreq), 40, 300),
+          noiseMix: clamp(Number(parsed.noiseMix ?? params.noiseMix), 0, 100),
+          pitchVar: clamp(Number(parsed.pitchVar ?? params.pitchVar), 0, 30)
+        };
+        currentPresetKey = null;
+        syncUIFromParams();
+        closeJsonModal();
+        showToast('已成功导入 JSON 配方');
+        triggerAttack(false);
+      } catch (e) {
+        errEl.textContent = 'JSON 格式解析失败，请检查语法是否正确。';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function clamp(val, min, max) {
+      return isNaN(val) ? min : Math.max(min, Math.min(max, val));
+    }
+
+    // 轻量级 Toast 提示
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'bg-slate-800/95 border border-cyan-500/40 text-slate-100 text-xs px-4 py-2 rounded-lg shadow-xl backdrop-blur-md transition-all duration-200 opacity-0 translate-y-2';
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', 'translate-y-2');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 220);
+      }, 2000);
+    }
+
+    /**
+     * 8. 全局事件监听（鼠标点击画布 & 键盘快捷键）
+     */
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      triggerAttack(false);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      // 如果正在弹窗输入框内打字，不触发快捷键
+      if (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT') {
+        if (e.key === 'Escape') closeJsonModal();
+        return;
+      }
+
+      if (e.code === 'Space' || e.key === 'j' || e.key === 'J') {
+        e.preventDefault();
+        triggerAttack(false);
+      } else if (e.key === 'k' || e.key === 'K') {
+        e.preventDefault();
+        triggerAttack(true);
+      } else if (e.key === '1') {
+        switchSlot('A');
+      } else if (e.key === '2') {
+        switchSlot('B');
+      }
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // 页面加载完成后启动
+    window.onload = function () {
+      resizeCanvas();
+      syncUIFromParams();
+      requestAnimationFrame(mainLoop);
+    };
+  </script>
+</body>
+</html>
