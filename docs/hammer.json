@@ -1,0 +1,8 @@
+{
+  "name": "魂系重锤",
+  "hitStop": 115, "shakeAmp": 22, "shakeDecay": 0.9,
+  "hitFlash": 85, "knockback": 90,
+  "particleCount": 40, "particleSpeed": 11,
+  "audioEnabled": true, "waveform": "sine",
+  "baseFreq": 85, "noiseMix": 75, "pitchVar": 8
+}

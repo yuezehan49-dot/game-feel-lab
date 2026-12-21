@@ -1,8 +1,62 @@
-# 打击感实验室 · Game Feel Lab
+<div align="center">
+<img src="docs/logo.svg" alt="打击感实验室 · Game Feel Lab Logo" width="80">
+<h1>打击感实验室 · Game Feel Lab</h1>
+<p>一次只调一个变量，听出差异，再把手感交给开发。</p>
+<p><code>Canvas 2D</code> · <code>Web Audio</code> · <code>JavaScript</code> · <code>Tailwind CSS</code> · <code>JSON</code></p>
+</div>
 
-> 一个纯前端的打击感调参沙盒：把「打击感再重一点」这类模糊描述，变成可以量化、实时调节、并排对比的视觉与音效参数。
+[查看版本与修改日志](CHANGELOG.md)
 
-**在线试玩：** https://yuezehan49-dot.github.io/game-feel-lab/
+[在线试玩](https://yuezehan49-dot.github.io/game-feel-lab/) · [重锤配方](docs/hammer.json) · [V2 需求](打击感实验室-V2.0-自然语言转打击感参数.md)
+
+![魂系重锤预设与调参面板](docs/lab.png)
+
+## 核心流程与生成结果
+
+1. 按 1 选择 A，载入「魂系重锤」。按空格或 J 攻击，听低频并观察碰撞时的停顿。
+2. 按 2 选择 B，载入同一预设，只把顿帧从 115 ms 改为 35 ms。交替按 1、2 再攻击，把顿帧差异与音效差异分开。
+3. 在「查看 / 导入 JSON」核对数值，复制当前配方给另一位开发者。下方是实际读取的重锤预设。
+
+```json
+{
+  "name": "魂系重锤",
+  "hitStop": 115, "shakeAmp": 22, "shakeDecay": 0.9,
+  "hitFlash": 85, "knockback": 90,
+  "particleCount": 40, "particleSpeed": 11,
+  "audioEnabled": true, "waveform": "sine",
+  "baseFreq": 85, "noiseMix": 75, "pitchVar": 8
+}
+```
+
+## 安装与运行
+
+需要 Git 和 Python 3。克隆后在项目根目录启动本地静态服务器，无需 npm。
+
+```sh
+git clone https://github.com/yuezehan49-dot/game-feel-lab.git
+cd game-feel-lab
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+打开 [本地首页](http://127.0.0.1:8080/)，按 Ctrl+C 停止服务。
+
+首次打开需要能访问 Tailwind CDN。浏览器限制音频自动播放时，先点击攻击按钮。
+
+## 技术栈、项目结构与接口
+
+| 入口 | 用途 |
+| --- | --- |
+| [index.html](index.html) | 单页入口，Canvas 绘制攻防、受击与粒子，Web Audio 合成声音，Tailwind 提供布局 |
+| [game_feel_lab.html](game_feel_lab.html) | 独立原型文件，修改后需核对两个入口 |
+| [V1 需求](打击感实验室-V1.0-MVP需求文档.md) | 当前沙盒的产品范围与验收条件 |
+
+页面通过 JSON 与外部交换配置，无需 HTTP 业务接口。导入会合并当前参数。顿帧按毫秒取 0～200，震幅取 0～30，基频取 40～300 Hz。配方可部分覆盖，复现实验建议导入完整对象。
+
+## 功能排期与测试
+
+- **已完成 V1**　四种预设、视觉与音频调节、双槽切换、配方往返。
+- **下一阶段 V2 方案**　自然语言转参数、相对调整与撤销。暂未接入模型，指标是验收目标。
+- **手动回归**　导入上方配方，确认 A 为 115 ms。给 B 导入 `{"hitStop":250}`，应限制到 200 ms，A 保持原值。输入缺少右括号的 JSON 应出现错误提示。再导出 B 核对结果。
 
 ## 解决的问题
 
