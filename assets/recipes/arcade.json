@@ -1,0 +1,15 @@
+{
+  "name": "街机连打",
+  "hitStop": 65,
+  "shakeAmp": 12,
+  "shakeDecay": 0.78,
+  "hitFlash": 65,
+  "knockback": 58,
+  "particleCount": 32,
+  "particleSpeed": 17,
+  "audioEnabled": true,
+  "waveform": "square",
+  "baseFreq": 150,
+  "noiseMix": 50,
+  "pitchVar": 14
+}

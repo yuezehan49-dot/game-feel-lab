@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">打击感实验室 Game Feel Lab</title>
+  <desc id="desc">青色攻击者挥砍木桩并迸出琥珀色冲击火花</desc>
+  <defs>
+    <linearGradient id="gfl-bg" x1="18" y1="10" x2="110" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#132337"/>
+      <stop offset="1" stop-color="#0a1220"/>
+    </linearGradient>
+    <linearGradient id="gfl-cyan" x1="26" y1="48" x2="62" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#67e8f9"/>
+      <stop offset="1" stop-color="#0891b2"/>
+    </linearGradient>
+    <linearGradient id="gfl-spark" x1="70" y1="28" x2="104" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+    <style>
+      .frame { stroke: #155e75; }
+      @media (prefers-color-scheme: light) {
+        .frame { stroke: #0e7490; }
+      }
+    </style>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#gfl-bg)"/>
+  <rect class="frame" x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke-width="1.5"/>
+  <path d="M24 90h80" stroke="#164e63" stroke-width="2.2" stroke-linecap="round"/>
+  <rect x="26" y="54" width="30" height="36" rx="8" fill="url(#gfl-cyan)"/>
+  <rect x="41" y="65" width="11" height="7.5" rx="2.2" fill="#082f49"/>
+  <path d="M58 48c11 7 17 18 16 30" fill="none" stroke="#22d3ee" stroke-width="5.2" stroke-linecap="round"/>
+  <rect x="86" y="46" width="20" height="44" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+  <circle cx="96" cy="64" r="5.5" fill="none" stroke="#f59e0b" stroke-width="2"/>
+  <circle cx="96" cy="64" r="1.8" fill="#f59e0b"/>
+  <path fill="url(#gfl-spark)" d="M78 30.5 82.2 41l11.2-2.6-7.2 8.8 8.8 6.2-11.1.4.6 11.2-7.7-8.1-7.7 8.1.6-11.2-11.1-.4 8.8-6.2-7.2-8.8L73.8 41z"/>
+</svg>

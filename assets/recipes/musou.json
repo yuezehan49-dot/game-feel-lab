@@ -1,0 +1,15 @@
+{
+  "name": "轻快割草",
+  "hitStop": 35,
+  "shakeAmp": 7,
+  "shakeDecay": 0.82,
+  "hitFlash": 45,
+  "knockback": 42,
+  "particleCount": 26,
+  "particleSpeed": 15,
+  "audioEnabled": true,
+  "waveform": "triangle",
+  "baseFreq": 190,
+  "noiseMix": 65,
+  "pitchVar": 18
+}
